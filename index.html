@@ -1,0 +1,730 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Pilgrim Mining — Mine & Wallet</title>
+<style>
+  :root{
+    --bg:#0a0e17;
+    --bg2:#0f1524;
+    --panel:rgba(22,30,48,0.72);
+    --panel-solid:#151d2e;
+    --stroke:rgba(120,150,200,0.16);
+    --text:#e8eefc;
+    --muted:#8a97b3;
+    --gold:#f5b301;
+    --green:#28d17c;
+    --red:#ff5c6c;
+    --blue:#4d8dff;
+    --radius:16px;
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  html,body{height:100%}
+  body{
+    font-family:'Segoe UI',system-ui,-apple-system,Roboto,Helvetica,Arial,sans-serif;
+    background:
+      radial-gradient(1200px 600px at 10% -10%, rgba(245,179,1,0.10), transparent 60%),
+      radial-gradient(900px 500px at 110% 10%, rgba(77,141,255,0.12), transparent 55%),
+      var(--bg);
+    color:var(--text);
+    min-height:100vh;
+    -webkit-font-smoothing:antialiased;
+  }
+  a{color:inherit}
+  .wrap{max-width:1180px;margin:0 auto;padding:20px 18px 80px}
+
+  /* ---------- Header ---------- */
+  header.top{
+    display:flex;align-items:center;justify-content:space-between;gap:16px;
+    padding:16px 20px;margin-bottom:22px;
+    background:linear-gradient(135deg, rgba(245,179,1,0.10), rgba(77,141,255,0.06));
+    border:1px solid var(--stroke);border-radius:20px;
+    backdrop-filter:blur(10px);
+    flex-wrap:wrap;
+  }
+  .brand{display:flex;align-items:center;gap:14px}
+  .logo{
+    width:52px;height:52px;border-radius:14px;flex:0 0 auto;
+    background:linear-gradient(145deg,#f5b301,#c98a00);
+    display:grid;place-items:center;font-size:26px;
+    box-shadow:0 8px 24px rgba(245,179,1,0.35);
+  }
+  .brand h1{font-size:20px;letter-spacing:.3px}
+  .brand p{font-size:12px;color:var(--muted);margin-top:2px}
+  .main-wallet{
+    text-align:right;font-size:12px;color:var(--muted);
+  }
+  .main-wallet .addr{
+    font-family:'Consolas',monospace;color:var(--gold);font-size:12.5px;
+    background:rgba(245,179,1,0.08);padding:6px 10px;border-radius:9px;
+    border:1px solid rgba(245,179,1,0.22);display:inline-block;margin-top:5px;
+    cursor:pointer;word-break:break-all;
+  }
+  .main-wallet .addr:hover{background:rgba(245,179,1,0.16)}
+
+  /* ---------- Goal bar ---------- */
+  .goal-card{
+    background:var(--panel);border:1px solid var(--stroke);border-radius:var(--radius);
+    padding:18px 20px;margin-bottom:22px;backdrop-filter:blur(10px);
+  }
+  .goal-head{display:flex;justify-content:space-between;align-items:baseline;margin-bottom:12px;gap:10px;flex-wrap:wrap}
+  .goal-head h2{font-size:15px;font-weight:600}
+  .goal-head span{font-size:13px;color:var(--muted)}
+  .goal-head b{color:var(--gold)}
+  .bar{height:14px;border-radius:10px;background:rgba(255,255,255,0.06);overflow:hidden;position:relative}
+  .bar > i{
+    display:block;height:100%;width:0%;
+    background:linear-gradient(90deg,#c98a00,#f5b301,#ffd75e);
+    border-radius:10px;transition:width .6s ease;
+    box-shadow:0 0 18px rgba(245,179,1,0.6);
+  }
+  .goal-note{font-size:12px;color:var(--muted);margin-top:9px}
+
+  /* ---------- Tabs ---------- */
+  .tabs{display:flex;gap:8px;margin-bottom:20px;flex-wrap:wrap}
+  .tab{
+    padding:11px 18px;border-radius:12px;cursor:pointer;font-size:14px;font-weight:600;
+    background:rgba(255,255,255,0.04);border:1px solid var(--stroke);color:var(--muted);
+    transition:.18s;user-select:none;
+  }
+  .tab:hover{color:var(--text);background:rgba(255,255,255,0.07)}
+  .tab.active{color:#0a0e17;background:linear-gradient(145deg,#f5b301,#d99b00);border-color:transparent;box-shadow:0 6px 18px rgba(245,179,1,0.3)}
+  .panel{display:none;animation:fade .35s ease}
+  .panel.active{display:block}
+  @keyframes fade{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+
+  /* ---------- Coin grid ---------- */
+  .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:16px}
+  .coin{
+    background:var(--panel);border:1px solid var(--stroke);border-radius:var(--radius);
+    padding:18px;position:relative;overflow:hidden;backdrop-filter:blur(10px);
+    transition:.2s;
+  }
+  .coin:hover{transform:translateY(-3px);border-color:rgba(120,150,200,0.3)}
+  .coin.mining{box-shadow:0 0 0 1px rgba(40,209,124,0.4),0 10px 30px rgba(40,209,124,0.12)}
+  .coin-top{display:flex;align-items:center;gap:12px;margin-bottom:14px}
+  .coin-ic{
+    width:44px;height:44px;border-radius:12px;display:grid;place-items:center;
+    font-size:22px;font-weight:700;color:#0a0e17;flex:0 0 auto;
+  }
+  .coin-name{font-size:15px;font-weight:700}
+  .coin-sym{font-size:12px;color:var(--muted)}
+  .badge-main{
+    margin-left:auto;font-size:10px;font-weight:700;letter-spacing:.5px;
+    background:rgba(245,179,1,0.15);color:var(--gold);border:1px solid rgba(245,179,1,0.35);
+    padding:4px 8px;border-radius:20px;text-transform:uppercase;
+  }
+  .coin-bal{font-size:26px;font-weight:800;letter-spacing:.3px;font-variant-numeric:tabular-nums}
+  .coin-bal small{font-size:13px;color:var(--muted);font-weight:600;margin-left:5px}
+  .coin-sub{font-size:12px;color:var(--muted);margin-top:4px;display:flex;justify-content:space-between}
+  .coin-sub b{color:var(--green);font-variant-numeric:tabular-nums}
+  .coin-actions{display:flex;gap:8px;margin-top:15px}
+  .btn{
+    flex:1;padding:11px;border:none;border-radius:11px;cursor:pointer;font-size:13.5px;font-weight:700;
+    transition:.18s;font-family:inherit;
+  }
+  .btn-start{background:linear-gradient(145deg,#28d17c,#17a862);color:#04140b;box-shadow:0 6px 16px rgba(40,209,124,0.25)}
+  .btn-start:hover{filter:brightness(1.08)}
+  .btn-stop{background:linear-gradient(145deg,#ff5c6c,#d63a4a);color:#fff;box-shadow:0 6px 16px rgba(255,92,108,0.25)}
+  .btn-stop:hover{filter:brightness(1.08)}
+  .btn-ghost{background:rgba(255,255,255,0.06);color:var(--text);border:1px solid var(--stroke)}
+  .btn-ghost:hover{background:rgba(255,255,255,0.1)}
+  .pulse{width:9px;height:9px;border-radius:50%;background:var(--green);display:inline-block;margin-right:6px;animation:pulse 1.2s infinite}
+  @keyframes pulse{0%{box-shadow:0 0 0 0 rgba(40,209,124,0.6)}70%{box-shadow:0 0 0 8px rgba(40,209,124,0)}100%{box-shadow:0 0 0 0 rgba(40,209,124,0)}}
+
+  /* ---------- Wallet ---------- */
+  .wallet-summary{
+    display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:16px;margin-bottom:20px;
+  }
+  .stat{
+    background:var(--panel);border:1px solid var(--stroke);border-radius:var(--radius);padding:18px;
+  }
+  .stat .lbl{font-size:12px;color:var(--muted);text-transform:uppercase;letter-spacing:.6px}
+  .stat .val{font-size:24px;font-weight:800;margin-top:6px;font-variant-numeric:tabular-nums}
+  .stat .val.gold{color:var(--gold)}
+  .stat .val.green{color:var(--green)}
+
+  .wallet-list{display:flex;flex-direction:column;gap:12px}
+  .wallet-row{
+    background:var(--panel);border:1px solid var(--stroke);border-radius:14px;padding:16px 18px;
+    display:flex;align-items:center;gap:14px;flex-wrap:wrap;
+  }
+  .wallet-row .ic{width:38px;height:38px;border-radius:10px;display:grid;place-items:center;font-weight:700;color:#0a0e17;flex:0 0 auto}
+  .wallet-row .info{flex:1 1 180px;min-width:160px}
+  .wallet-row .info .n{font-weight:700;font-size:14px}
+  .wallet-row .info .a{font-family:'Consolas',monospace;font-size:11.5px;color:var(--muted);margin-top:3px;word-break:break-all}
+  .wallet-row .bal{text-align:right;font-weight:800;font-size:18px;font-variant-numeric:tabular-nums;flex:0 0 auto}
+  .wallet-row .bal small{display:block;font-size:11px;color:var(--muted);font-weight:600}
+  .copy-btn{
+    background:rgba(77,141,255,0.14);border:1px solid rgba(77,141,255,0.3);color:#9dc0ff;
+    padding:8px 12px;border-radius:9px;cursor:pointer;font-size:12px;font-weight:700;font-family:inherit;
+  }
+  .copy-btn:hover{background:rgba(77,141,255,0.24)}
+  .tag-mining{font-size:10px;color:var(--green);border:1px solid rgba(40,209,124,0.35);background:rgba(40,209,124,0.1);padding:3px 7px;border-radius:20px;font-weight:700}
+
+  /* ---------- Forms ---------- */
+  .form-card{
+    background:var(--panel);border:1px solid var(--stroke);border-radius:var(--radius);padding:24px;
+    max-width:620px;
+  }
+  .form-card h2{font-size:18px;margin-bottom:4px}
+  .form-card .sub{font-size:13px;color:var(--muted);margin-bottom:20px}
+  .field{margin-bottom:16px}
+  .field label{display:block;font-size:12.5px;color:var(--muted);margin-bottom:7px;font-weight:600;text-transform:uppercase;letter-spacing:.4px}
+  .field input,.field select{
+    width:100%;padding:13px 14px;border-radius:11px;border:1px solid var(--stroke);
+    background:rgba(9,13,22,0.7);color:var(--text);font-size:14px;font-family:inherit;outline:none;transition:.15s;
+  }
+  .field input:focus,.field select:focus{border-color:var(--gold);box-shadow:0 0 0 3px rgba(245,179,1,0.12)}
+  .field .hint{font-size:11.5px;color:var(--muted);margin-top:6px}
+  .row2{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+  .btn-primary{
+    width:100%;padding:14px;border:none;border-radius:12px;cursor:pointer;font-size:15px;font-weight:800;
+    background:linear-gradient(145deg,#f5b301,#d99b00);color:#0a0e17;font-family:inherit;
+    box-shadow:0 8px 22px rgba(245,179,1,0.3);transition:.18s;
+  }
+  .btn-primary:hover{filter:brightness(1.07);transform:translateY(-1px)}
+  .btn-primary:disabled{opacity:.5;cursor:not-allowed;transform:none}
+  .chk{display:flex;align-items:center;gap:9px;font-size:13px;color:var(--muted);margin-bottom:16px;cursor:pointer}
+  .chk input{width:16px;height:16px;accent-color:var(--gold)}
+
+  /* ---------- History ---------- */
+  .hist-wrap{background:var(--panel);border:1px solid var(--stroke);border-radius:var(--radius);overflow:hidden}
+  .hist-head{display:flex;justify-content:space-between;align-items:center;padding:16px 20px;border-bottom:1px solid var(--stroke)}
+  .hist-head h2{font-size:16px}
+  .hist-empty{padding:50px 20px;text-align:center;color:var(--muted);font-size:14px}
+  table{width:100%;border-collapse:collapse;font-size:13px}
+  th{text-align:left;padding:12px 16px;color:var(--muted);font-size:11px;text-transform:uppercase;letter-spacing:.5px;border-bottom:1px solid var(--stroke);background:rgba(255,255,255,0.02)}
+  td{padding:13px 16px;border-bottom:1px solid rgba(120,150,200,0.08);vertical-align:middle}
+  tr:last-child td{border-bottom:none}
+  .mono{font-family:'Consolas',monospace;font-size:12px;color:var(--muted);word-break:break-all}
+  .pill{font-size:10.5px;font-weight:700;padding:4px 9px;border-radius:20px;text-transform:uppercase;letter-spacing:.4px}
+  .pill.ok{color:var(--green);background:rgba(40,209,124,0.12);border:1px solid rgba(40,209,124,0.3)}
+  .pill.mine{color:var(--blue);background:rgba(77,141,255,0.12);border:1px solid rgba(77,141,255,0.3)}
+  .amt-pos{color:var(--green);font-weight:700}
+  .amt-neg{color:var(--red);font-weight:700}
+
+  /* ---------- Toast ---------- */
+  #toast{
+    position:fixed;bottom:24px;left:50%;transform:translateX(-50%) translateY(120px);
+    background:#1c2740;border:1px solid var(--stroke);color:var(--text);
+    padding:14px 22px;border-radius:12px;font-size:13.5px;font-weight:600;
+    box-shadow:0 12px 40px rgba(0,0,0,0.5);z-index:999;transition:.35s;max-width:90vw;
+  }
+  #toast.show{transform:translateX(-50%) translateY(0)}
+  #toast.err{border-color:rgba(255,92,108,0.5)}
+  #toast.ok{border-color:rgba(40,209,124,0.5)}
+
+  .foot{display:flex;gap:12px;flex-wrap:wrap;margin-top:30px;justify-content:center}
+  .foot .btn-ghost{padding:10px 18px;border-radius:10px;font-size:12.5px;font-weight:700;cursor:pointer;font-family:inherit}
+
+  @media(max-width:560px){
+    .row2{grid-template-columns:1fr}
+    .brand h1{font-size:17px}
+    .main-wallet{text-align:left}
+    .coin-bal{font-size:22px}
+  }
+</style>
+<script src="https://sites.super.myninja.ai/_assets/ninja-daytona-script.js"></script>
+</head>
+<body>
+<div class="wrap">
+
+  <!-- HEADER -->
+  <header class="top">
+    <div class="brand">
+      <div class="logo">⛪</div>
+      <div>
+        <h1>Pilgrim Mining</h1>
+        <p>Mine · Wallet · Withdraw — 7 coins</p>
+      </div>
+    </div>
+    <div class="main-wallet">
+      <div>PILGRIM MAIN WALLET</div>
+      <div class="addr" id="mainAddr" title="Click to copy">—</div>
+    </div>
+  </header>
+
+  <!-- GOAL -->
+  <div class="goal-card">
+    <div class="goal-head">
+      <h2>🏁 Mining Goal — Pilgrimcoin</h2>
+      <span><b id="goalMined">0</b> / 300 PGC mined</span>
+    </div>
+    <div class="bar"><i id="goalBar"></i></div>
+    <div class="goal-note" id="goalNote">Mining continues until 300 Pilgrimcoin (PGC) are mined. Reach the goal to complete the run.</div>
+  </div>
+
+  <!-- TABS -->
+  <div class="tabs">
+    <div class="tab active" data-tab="mine">⛏️ Mining</div>
+    <div class="tab" data-tab="wallet">👛 Wallet</div>
+    <div class="tab" data-tab="send">📤 Send / Withdraw</div>
+    <div class="tab" data-tab="history">🧾 History</div>
+  </div>
+
+  <!-- MINING PANEL -->
+  <section class="panel active" id="panel-mine">
+    <div class="grid" id="coinGrid"></div>
+  </section>
+
+  <!-- WALLET PANEL -->
+  <section class="panel" id="panel-wallet">
+    <div class="wallet-summary">
+      <div class="stat"><div class="lbl">Mining Balance (total)</div><div class="val gold" id="statMining">0</div></div>
+      <div class="stat"><div class="lbl">Wallet Balance (total)</div><div class="val green" id="statWallet">0</div></div>
+      <div class="stat"><div class="lbl">Coins Mined</div><div class="val" id="statMined">0</div></div>
+      <div class="stat"><div class="lbl">Transactions</div><div class="val" id="statTx">0</div></div>
+    </div>
+    <div class="wallet-list" id="walletList"></div>
+  </section>
+
+  <!-- SEND PANEL -->
+  <section class="panel" id="panel-send">
+    <div class="form-card">
+      <h2>📤 Send to Wallet</h2>
+      <p class="sub">Transfer coins from your <b>mining balance</b> into a wallet address. The mining wallet address is pre-filled as the withdraw destination.</p>
+
+      <div class="field">
+        <label>Coin</label>
+        <select id="sendCoin"></select>
+        <div class="hint" id="sendAvail">Available to withdraw: —</div>
+      </div>
+
+      <div class="field">
+        <label>Wallet Address</label>
+        <input id="sendAddr" type="text" placeholder="Enter destination wallet address" />
+        <div class="hint">Default: this coin's mining wallet address (withdraw address).</div>
+      </div>
+
+      <div class="field">
+        <label>Amount (number of coins)</label>
+        <input id="sendAmt" type="number" step="any" min="0" placeholder="0.00" />
+        <div class="hint" id="sendMax">Max: —</div>
+      </div>
+
+      <label class="chk"><input type="checkbox" id="sendMain" /> Send to Pilgrim Main Wallet (consolidate)</label>
+
+      <button class="btn-primary" id="sendBtn">Send to Wallet</button>
+    </div>
+  </section>
+
+  <!-- HISTORY PANEL -->
+  <section class="panel" id="panel-history">
+    <div class="hist-wrap">
+      <div class="hist-head">
+        <h2>🧾 Transaction History</h2>
+        <span style="font-size:12px;color:var(--muted)" id="histCount">0 records</span>
+      </div>
+      <div id="histBody"></div>
+    </div>
+  </section>
+
+  <!-- FOOTER ACTIONS -->
+  <div class="foot">
+    <button class="btn-ghost" id="backupBtn">⬇️ Download Backup (JSON)</button>
+    <button class="btn-ghost" id="resetBtn">♻️ Reset All Data</button>
+  </div>
+</div>
+
+<div id="toast"></div>
+
+<script>
+/* =========================================================
+   PILGRIM MINING — app logic
+   All data persisted in localStorage under "pilgrimMining_v1"
+   ========================================================= */
+const STORE_KEY = "pilgrimMining_v1";
+const GOAL = 300;
+
+const COINS = [
+  { id:"pgc",  name:"Pilgrimcoin", symbol:"PGC",  color:"#f5b301", icon:"⛪", rate:0.30,   main:true },
+  { id:"btc",  name:"Bitcoin",     symbol:"BTC",  color:"#f7931a", icon:"₿", rate:0.00004 },
+  { id:"eth",  name:"Ethereum",    symbol:"ETH",  color:"#627eea", icon:"Ξ", rate:0.0006 },
+  { id:"ltc",  name:"Litecoin",    symbol:"LTC",  color:"#bfbbbb", icon:"Ł", rate:0.004 },
+  { id:"doge", name:"Dogecoin",    symbol:"DOGE", color:"#c2a633", icon:"Ð", rate:0.60 },
+  { id:"xmr",  name:"Monero",      symbol:"XMR",  color:"#ff6600", icon:"ɱ", rate:0.002 },
+  { id:"rvn",  name:"Ravencoin",   symbol:"RVN",  color:"#384182", icon:"R", rate:0.80 }
+];
+const byId = id => COINS.find(c => c.id === id);
+
+/* ---------- helpers ---------- */
+function randHex(n){ let s=""; const h="0123456789abcdef"; for(let i=0;i<n;i++) s+=h[Math.floor(Math.random()*16)]; return s; }
+function randB58(n){ const a="123456789ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz"; let s=""; for(let i=0;i<n;i++) s+=a[Math.floor(Math.random()*a.length)]; return s; }
+function makeAddr(coin){
+  switch(coin){
+    case "btc":  return "bc1q" + randB58(38);
+    case "eth":  return "0x" + randHex(40);
+    case "ltc":  return "ltc1q" + randB58(38);
+    case "doge": return "D" + randB58(33);
+    case "xmr":  return "4" + randB58(94);
+    case "rvn":  return "R" + randB58(33);
+    case "pgc":  return "PGC" + randB58(32);
+    default:     return randB58(34);
+  }
+}
+function fmt(n, coinId){
+  const c = byId(coinId);
+  if(!c) return String(n);
+  // small-unit coins get more decimals
+  const dec = ["btc","eth","xmr"].includes(coinId) ? 8 : (["ltc","doge","rvn"].includes(coinId) ? 4 : 2);
+  return Number(n).toLocaleString(undefined,{minimumFractionDigits:0, maximumFractionDigits:dec});
+}
+function nowStr(){
+  const d = new Date();
+  return d.toLocaleString(undefined,{year:"numeric",month:"short",day:"2-digit",hour:"2-digit",minute:"2-digit",second:"2-digit"});
+}
+function toast(msg, kind){
+  const t = document.getElementById("toast");
+  t.textContent = msg;
+  t.className = "show " + (kind||"");
+  clearTimeout(toast._t);
+  toast._t = setTimeout(()=>{ t.className=""; }, 2600);
+}
+
+/* ---------- state ---------- */
+let state;
+
+function defaultState(){
+  const s = { mining:{}, wallet:{}, addresses:{}, active:{}, history:[], pilgrimAddr:"PGC"+randB58(32), goalReached:false, totalMined:0 };
+  COINS.forEach(c=>{
+    s.mining[c.id] = 0;
+    s.wallet[c.id] = 0;
+    s.active[c.id] = false;
+    s.addresses[c.id] = { wallet: makeAddr(c.id), mining: makeAddr(c.id) };
+  });
+  return s;
+}
+function load(){
+  try{
+    const raw = localStorage.getItem(STORE_KEY);
+    if(!raw) return defaultState();
+    const s = JSON.parse(raw);
+    // ensure new coins/fields exist
+    COINS.forEach(c=>{
+      if(typeof s.mining[c.id] !== "number") s.mining[c.id] = 0;
+      if(typeof s.wallet[c.id] !== "number") s.wallet[c.id] = 0;
+      if(typeof s.active[c.id] !== "boolean") s.active[c.id] = false;
+      if(!s.addresses[c.id]) s.addresses[c.id] = { wallet: makeAddr(c.id), mining: makeAddr(c.id) };
+    });
+    if(!s.pilgrimAddr) s.pilgrimAddr = "PGC"+randB58(32);
+    if(!Array.isArray(s.history)) s.history = [];
+    if(typeof s.totalMined !== "number") s.totalMined = 0;
+    if(typeof s.goalReached !== "boolean") s.goalReached = false;
+    return s;
+  }catch(e){ return defaultState(); }
+}
+function save(){ localStorage.setItem(STORE_KEY, JSON.stringify(state)); }
+
+/* ---------- mining engine ---------- */
+let tickTimer = null;
+
+function startEngine(){
+  if(tickTimer) return;
+  tickTimer = setInterval(tick, 1000);
+}
+function tick(){
+  let changed = false;
+  COINS.forEach(c=>{
+    if(!state.active[c.id]) return;
+    // Pilgrimcoin capped at goal
+    if(c.id === "pgc" && state.mining.pgc >= GOAL){
+      state.active.pgc = false;
+      state.goalReached = true;
+      changed = true;
+      toast("🏁 Goal reached — 300 PGC mined!", "ok");
+      return;
+    }
+    const variance = 0.75 + Math.random()*0.5; // 0.75x - 1.25x
+    let amt = c.rate * variance;
+    if(c.id === "pgc"){
+      amt = Math.min(amt, GOAL - state.mining.pgc);
+      state.totalMined += amt;
+    }
+    state.mining[c.id] += amt;
+    changed = true;
+  });
+  if(changed){
+    save();
+    renderMining();
+    renderGoal();
+    if(document.getElementById("panel-wallet").classList.contains("active")) renderWallet();
+  }
+}
+
+/* ---------- render: goal ---------- */
+function renderGoal(){
+  const mined = Math.min(state.mining.pgc, GOAL);
+  const pct = Math.min(100, (mined/GOAL)*100);
+  document.getElementById("goalMined").textContent = fmt(mined,"pgc");
+  document.getElementById("goalBar").style.width = pct + "%";
+  const note = document.getElementById("goalNote");
+  if(mined >= GOAL){
+    note.innerHTML = "✅ <b style='color:var(--green)'>Goal complete!</b> 300 PGC mined. Pilgrimcoin mining has stopped automatically.";
+  }else{
+    note.textContent = "Mining continues until 300 Pilgrimcoin (PGC) are mined. " + fmt(GOAL-mined,"pgc") + " PGC remaining.";
+  }
+}
+
+/* ---------- render: mining cards ---------- */
+function renderMining(){
+  const grid = document.getElementById("coinGrid");
+  grid.innerHTML = "";
+  COINS.forEach(c=>{
+    const mining = state.mining[c.id];
+    const active = state.active[c.id];
+    const hash = (8 + Math.random()*90).toFixed(1);
+    const card = document.createElement("div");
+    card.className = "coin" + (active ? " mining" : "");
+    card.innerHTML = `
+      <div class="coin-top">
+        <div class="coin-ic" style="background:linear-gradient(145deg,${c.color},${shade(c.color,-25)})">${c.icon}</div>
+        <div>
+          <div class="coin-name">${c.name}</div>
+          <div class="coin-sym">${c.symbol}</div>
+        </div>
+        ${c.main ? '<span class="badge-main">Main</span>' : ''}
+      </div>
+      <div class="coin-bal">${fmt(mining,c.id)}<small>${c.symbol}</small></div>
+      <div class="coin-sub">
+        <span>${active ? '<span class="pulse"></span>Mining…' : 'Idle'}</span>
+        <span>${active ? hash+" MH/s" : "—"}</span>
+      </div>
+      <div class="coin-sub" style="margin-top:6px">
+        <span>Wallet: ${fmt(state.wallet[c.id],c.id)} ${c.symbol}</span>
+        <span>Rate ${c.rate} /s</span>
+      </div>
+      <div class="coin-actions">
+        <button class="btn ${active?'btn-stop':'btn-start'}" data-toggle="${c.id}">
+          ${active ? '■ Stop Mining' : '▶ Start Mining'}
+        </button>
+      </div>
+    `;
+    grid.appendChild(card);
+  });
+  grid.querySelectorAll("[data-toggle]").forEach(b=>{
+    b.addEventListener("click", ()=>{
+      const id = b.getAttribute("data-toggle");
+      if(id === "pgc" && state.mining.pgc >= GOAL){
+        toast("Pilgrimcoin goal already reached (300 PGC).", "err");
+        return;
+      }
+      state.active[id] = !state.active[id];
+      save(); renderMining(); renderGoal();
+      toast((state.active[id]?"Started mining ":"Stopped mining ") + byId(id).name, state.active[id]?"ok":"");
+    });
+  });
+}
+
+function shade(hex, pct){
+  const n = parseInt(hex.replace("#",""),16);
+  let r=(n>>16)&255, g=(n>>8)&255, b=n&255;
+  const f = pct/100;
+  r=Math.max(0,Math.min(255, Math.round(r + 255*f)));
+  g=Math.max(0,Math.min(255, Math.round(g + 255*f)));
+  b=Math.max(0,Math.min(255, Math.round(b + 255*f)));
+  return "#" + ((1<<24)+(r<<16)+(g<<8)+b).toString(16).slice(1);
+}
+
+/* ---------- render: wallet ---------- */
+function renderWallet(){
+  document.getElementById("mainAddr").textContent = state.pilgrimAddr;
+
+  // summary
+  let totMine = 0, totWallet = 0;
+  COINS.forEach(c=>{ totMine += state.mining[c.id]; totWallet += state.wallet[c.id]; });
+  document.getElementById("statMining").textContent = fmt(totMine,"pgc") + " coins";
+  document.getElementById("statWallet").textContent = fmt(totWallet,"pgc") + " coins";
+  document.getElementById("statMined").textContent = fmt(state.totalMined,"pgc") + " PGC";
+  document.getElementById("statTx").textContent = state.history.length;
+
+  const list = document.getElementById("walletList");
+  list.innerHTML = "";
+  COINS.forEach(c=>{
+    const row = document.createElement("div");
+    row.className = "wallet-row";
+    row.innerHTML = `
+      <div class="ic" style="background:linear-gradient(145deg,${c.color},${shade(c.color,-25)})">${c.icon}</div>
+      <div class="info">
+        <div class="n">${c.name} <span style="color:var(--muted);font-weight:500">(${c.symbol})</span></div>
+        <div class="a">Wallet: ${state.addresses[c.id].wallet}</div>
+        <div class="a">Mining/Withdraw: ${state.addresses[c.id].mining} <span class="tag-mining">withdraw</span></div>
+      </div>
+      <div class="bal">${fmt(state.wallet[c.id],c.id)}<small>${c.symbol} in wallet</small></div>
+      <button class="copy-btn" data-copy="${state.addresses[c.id].wallet}">Copy</button>
+    `;
+    list.appendChild(row);
+  });
+  list.querySelectorAll("[data-copy]").forEach(b=>{
+    b.addEventListener("click", ()=>copyText(b.getAttribute("data-copy")));
+  });
+}
+
+function copyText(txt){
+  navigator.clipboard?.writeText(txt).then(
+    ()=>toast("Address copied ✓","ok"),
+    ()=>{ fallbackCopy(txt); }
+  ) || fallbackCopy(txt);
+}
+function fallbackCopy(txt){
+  const ta=document.createElement("textarea"); ta.value=txt; document.body.appendChild(ta);
+  ta.select(); try{document.execCommand("copy"); toast("Address copied ✓","ok");}catch(e){toast("Copy failed","err");}
+  document.body.removeChild(ta);
+}
+
+/* ---------- render: send form ---------- */
+function renderSend(){
+  const sel = document.getElementById("sendCoin");
+  const prev = sel.value;
+  sel.innerHTML = "";
+  COINS.forEach(c=>{
+    const o = document.createElement("option");
+    o.value = c.id;
+    o.textContent = `${c.name} (${c.symbol}) — mining: ${fmt(state.mining[c.id],c.id)}`;
+    sel.appendChild(o);
+  });
+  if(prev && byId(prev)) sel.value = prev;
+  updateSendFields();
+}
+function updateSendFields(){
+  const id = document.getElementById("sendCoin").value;
+  const c = byId(id);
+  const avail = state.mining[id] || 0;
+  document.getElementById("sendAvail").textContent = `Available to withdraw: ${fmt(avail,id)} ${c.symbol}`;
+  document.getElementById("sendMax").textContent = `Max: ${fmt(avail,id)} ${c.symbol}`;
+  const addrInput = document.getElementById("sendAddr");
+  const mainChk = document.getElementById("sendMain");
+  if(mainChk.checked){
+    addrInput.value = state.pilgrimAddr;
+    addrInput.disabled = true;
+  }else{
+    addrInput.disabled = false;
+    addrInput.value = state.addresses[id].mining; // default withdraw address
+  }
+}
+
+/* ---------- send / withdraw ---------- */
+function doSend(){
+  const id = document.getElementById("sendCoin").value;
+  const c = byId(id);
+  const amt = parseFloat(document.getElementById("sendAmt").value);
+  const toMain = document.getElementById("sendMain").checked;
+  const addr = document.getElementById("sendAddr").value.trim();
+  const avail = state.mining[id] || 0;
+
+  if(!addr){ toast("Enter a wallet address.","err"); return; }
+  if(isNaN(amt) || amt <= 0){ toast("Enter a valid amount.","err"); return; }
+  if(amt > avail + 1e-12){ toast(`Not enough ${c.symbol} in mining balance (max ${fmt(avail,id)}).`,"err"); return; }
+
+  // move funds
+  state.mining[id] -= amt;
+  if(state.mining[id] < 0) state.mining[id] = 0;
+  state.wallet[id] += amt;
+
+  // history
+  state.history.unshift({
+    time: nowStr(),
+    ts: Date.now(),
+    coin: c.symbol,
+    coinName: c.name,
+    color: c.color,
+    icon: c.icon,
+    amount: amt,
+    from: "Mining Balance",
+    to: toMain ? "Pilgrim Main Wallet" : "Wallet",
+    address: addr,
+    status: "Completed"
+  });
+  save();
+  document.getElementById("sendAmt").value = "";
+  renderAll();
+  toast(`Sent ${fmt(amt,id)} ${c.symbol} to wallet ✓`,"ok");
+}
+
+/* ---------- render: history ---------- */
+function renderHistory(){
+  const body = document.getElementById("histBody");
+  document.getElementById("histCount").textContent = state.history.length + " record" + (state.history.length===1?"":"s");
+  if(!state.history.length){
+    body.innerHTML = '<div class="hist-empty">No transactions yet. Mine some coins, then use “Send / Withdraw” to move them into your wallet.</div>';
+    return;
+  }
+  let rows = state.history.map(h=>`
+    <tr>
+      <td style="white-space:nowrap">${h.time}</td>
+      <td><span style="display:inline-flex;align-items:center;gap:7px"><span style="width:22px;height:22px;border-radius:6px;display:inline-grid;place-items:center;background:${h.color};color:#0a0e17;font-weight:700;font-size:12px">${h.icon}</span>${h.coin}</span></td>
+      <td class="amt-pos">+${fmt(h.amount, h.coin.toLowerCase())} ${h.coin}</td>
+      <td>${h.from} → ${h.to}</td>
+      <td class="mono">${h.address}</td>
+      <td><span class="pill ok">${h.status}</span></td>
+    </tr>`).join("");
+  body.innerHTML = `
+    <div style="overflow-x:auto">
+    <table>
+      <thead><tr><th>Time</th><th>Coin</th><th>Amount</th><th>Type</th><th>Wallet Address</th><th>Status</th></tr></thead>
+      <tbody>${rows}</tbody>
+    </table></div>`;
+}
+
+/* ---------- render all ---------- */
+function renderAll(){
+  renderGoal();
+  renderMining();
+  renderWallet();
+  renderSend();
+  renderHistory();
+}
+
+/* ---------- tabs ---------- */
+function initTabs(){
+  document.querySelectorAll(".tab").forEach(t=>{
+    t.addEventListener("click", ()=>{
+      document.querySelectorAll(".tab").forEach(x=>x.classList.remove("active"));
+      document.querySelectorAll(".panel").forEach(x=>x.classList.remove("active"));
+      t.classList.add("active");
+      document.getElementById("panel-"+t.dataset.tab).classList.add("active");
+      if(t.dataset.tab==="wallet") renderWallet();
+      if(t.dataset.tab==="send") renderSend();
+      if(t.dataset.tab==="history") renderHistory();
+    });
+  });
+}
+
+/* ---------- init ---------- */
+function init(){
+  state = load();
+  initTabs();
+
+  document.getElementById("sendCoin").addEventListener("change", updateSendFields);
+  document.getElementById("sendMain").addEventListener("change", updateSendFields);
+  document.getElementById("sendBtn").addEventListener("click", doSend);
+  document.getElementById("mainAddr").addEventListener("click", ()=>copyText(state.pilgrimAddr));
+
+  document.getElementById("backupBtn").addEventListener("click", ()=>{
+    const blob = new Blob([JSON.stringify(state,null,2)], {type:"application/json"});
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(blob);
+    a.download = "pilgrim-mining-backup.json";
+    a.click();
+    URL.revokeObjectURL(a.href);
+    toast("Backup downloaded ✓","ok");
+  });
+
+  document.getElementById("resetBtn").addEventListener("click", ()=>{
+    if(confirm("Reset ALL mining, wallet balances, addresses and history? This cannot be undone.")){
+      state = defaultState();
+      save();
+      renderAll();
+      toast("All data reset.","ok");
+    }
+  });
+
+  renderAll();
+  startEngine();
+}
+
+document.addEventListener("DOMContentLoaded", init);
+</script>
+</body>
+</html>
